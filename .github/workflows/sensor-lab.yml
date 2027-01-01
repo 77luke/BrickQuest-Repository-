@@ -1,0 +1,49 @@
+name: Build BrickQuest Sensor Lab APK
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'BrickQuest_Sensor_Lab_v1.0.0_Source.zip'
+      - '.github/workflows/sensor-lab.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.9'
+          cache-disabled: true
+      - name: Extract standalone source
+        run: |
+          mkdir -p sensorlab-build
+          unzip -q BrickQuest_Sensor_Lab_v1.0.0_Source.zip -d sensorlab-build
+          test -f sensorlab-build/settings.gradle
+      - name: Check Android SDK
+        run: |
+          test -f "${ANDROID_HOME}/platforms/android-35/android.jar"
+          test -x "${ANDROID_HOME}/build-tools/35.0.0/apksigner"
+      - name: Test packet decoder
+        working-directory: sensorlab-build
+        run: bash tests/run.sh
+      - name: Build APK
+        working-directory: sensorlab-build
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Verify signed APK
+        run: |
+          APK=sensorlab-build/app/build/outputs/apk/debug/app-debug.apk
+          "${ANDROID_HOME}/build-tools/35.0.0/apksigner" verify "$APK"
+          cp "$APK" BrickQuest_Sensor_Lab_v1.0.0.apk
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BrickQuest-Sensor-Lab-v1.0.0
+          path: BrickQuest_Sensor_Lab_v1.0.0.apk
+          if-no-files-found: error
