@@ -2,8 +2,6 @@ name: Build BrickQuest APK
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
 
 jobs:
   build:
@@ -24,25 +22,7 @@ jobs:
       - name: Extract source
         run: |
           mkdir -p brickquest
-          unzip -o BrickQuest_v0.1_Android_Source.zip -d brickquest
-
-      - name: Fix Bluetooth initialization
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("brickquest/app/src/main/java/com/brickquest/adventure/FigureLink.java")
-          lines = p.read_text().splitlines()
-
-          for i, line in enumerate(lines):
-              if "private final Runnable deadline=" in line:
-                  lines[i] = "    private final Runnable deadline = this::onDeadline;"
-                  lines.insert(i+1, '    private void onDeadline() { if(gatt != null) { close(); listener.status("Connection timed out. Try again."); } }')
-                  break
-          else:
-              raise RuntimeError("Expected source line not found")
-
-          p.write_text(chr(10).join(lines) + chr(10))
-          PY
+          unzip -o BrickQuest_v0.1.1_Android_Source.zip -d brickquest
 
       - name: Build APK
         working-directory: brickquest
@@ -51,6 +31,6 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: BrickQuest-v0.1.0
+          name: BrickQuest-v0.1.1
           path: brickquest/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
