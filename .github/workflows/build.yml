@@ -31,23 +31,17 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           p = Path("brickquest/app/src/main/java/com/brickquest/adventure/FigureLink.java")
-          s = p.read_text()
-          lines = s.splitlines()
+          lines = p.read_text().splitlines()
+
           for i, line in enumerate(lines):
               if "private final Runnable deadline=" in line:
-                  lines[i] = '''
-              private final Runnable deadline = this::onDeadline;
-              private void onDeadline() {
-                  if (gatt != null) {
-                      close();
-                      listener.status("Connection timed out. Try again.");
-                  }
-              }
-          '''
+                  lines[i] = "    private final Runnable deadline = this::onDeadline;"
+                  lines.insert(i+1, '    private void onDeadline() { if(gatt != null) { close(); listener.status("Connection timed out. Try again."); } }')
                   break
           else:
               raise RuntimeError("Expected source line not found")
-          p.write_text("\\n".join(lines) + "\\n")
+
+          p.write_text(chr(10).join(lines) + chr(10))
           PY
 
       - name: Build APK
